@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewelcase/api/models.dart';
+import 'package:jewelcase/shared/models/album.dart';
+import 'package:jewelcase/shared/models/artist.dart';
+import 'package:jewelcase/shared/models/playlist.dart';
+import 'package:jewelcase/shared/models/song.dart';
+import 'package:jewelcase/shared/utils/library_order.dart';
 
 DateTime _day(int d) => DateTime.utc(2026, 1, d);
 

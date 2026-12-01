@@ -1,13 +1,21 @@
 import 'dart:convert';
 
-import 'package:jewelcase/api/models.dart';
-import 'package:jewelcase/api/subsonic_client.dart';
-import 'package:jewelcase/audio/player_controller.dart';
-import 'package:jewelcase/state/favorites.dart';
-import 'package:jewelcase/state/playlists.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:jewelcase/shared/api/server_credentials.dart';
+import 'package:jewelcase/shared/api/subsonic_client.dart';
+import 'package:jewelcase/shared/api/subsonic_exception.dart';
+import 'package:jewelcase/shared/models/album.dart';
+import 'package:jewelcase/shared/models/album_sort.dart';
+import 'package:jewelcase/shared/models/favorite_kind.dart';
+import 'package:jewelcase/shared/models/song.dart';
+import 'package:jewelcase/shared/models/song_sort.dart';
+import 'package:jewelcase/shared/state/favorites_controller.dart';
+import 'package:jewelcase/shared/state/playlists_controller.dart';
+import 'package:jewelcase/shared/utils/album_sorting.dart';
+import 'package:jewelcase/shared/utils/playback_rules.dart';
+import 'package:jewelcase/shared/utils/song_sorting.dart';
 
 const _creds = ServerCredentials(baseUrl: 'https://nd.test', username: 'jo', salt: 'abc', token: 'tok');
 
@@ -118,16 +126,9 @@ void main() {
 
   group('sortAlbums', () {
     final albums = [
-      Album(id: 'a', name: 'beta', artist: 'Zed', year: 1999, created: DateTime(2024, 1, 1)),
-      Album(id: 'b', name: 'Alpha', artist: 'amy', year: 2010, played: DateTime(2025, 6, 1)),
-      Album(
-        id: 'c',
-        name: 'gamma',
-        artist: 'Amy',
-        year: 2001,
-        created: DateTime(2025, 1, 1),
-        played: DateTime(2025, 1, 1),
-      ),
+      Album(id: 'a', name: 'beta', artist: 'Zed', year: 1999, created: DateTime(2024)),
+      Album(id: 'b', name: 'Alpha', artist: 'amy', year: 2010, played: DateTime(2025, 6)),
+      Album(id: 'c', name: 'gamma', artist: 'Amy', year: 2001, created: DateTime(2025), played: DateTime(2025)),
     ];
     List<String> ids(AlbumSort sort) => [for (final a in sortAlbums(albums, sort)) a.id];
 

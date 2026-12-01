@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewelcase/ui/actions.dart';
-import 'package:jewelcase/ui/widgets/popup_menu.dart';
+import 'package:jewelcase/shared/menus/menu_action.dart';
+import 'package:jewelcase/shared/menus/popup_menu.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -10,7 +10,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewelcase/ui/widgets/disc_logo.dart';
+import 'package:jewelcase/shared/widgets/brand/disc_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _Frame {

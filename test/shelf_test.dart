@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewelcase/ui/widgets/layout.dart';
+import 'package:jewelcase/shared/theme/spacing.dart';
+import 'package:jewelcase/shared/widgets/layout/shelf.dart';
+import 'package:jewelcase/shared/widgets/layout/snap_to_item_physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -33,18 +35,24 @@ void main() {
         ),
       );
       final scrollable = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right);
-      double offset() => tester.state<ScrollableState>(scrollable).position.pixels;
-      const extent = 170 + 18.0;
+      ScrollPosition position() => tester.state<ScrollableState>(scrollable).position;
+      double offset() => position().pixels;
+      const extent = Shelf.cardWidth + Space.lg;
+      // Lined up with an item, or at the very end, which needn't be on one.
+      void expectSettled() {
+        if (offset() == position().maxScrollExtent) return;
+        expect(offset() % extent, moreOrLessEquals(0, epsilon: 0.5));
+      }
 
-      await tester.fling(find.text('0'), const Offset(-300, 0), 1500);
+      await tester.fling(find.text('0'), const Offset(-300, 0), 800);
       await tester.pumpAndSettle();
       expect(offset(), greaterThan(extent));
-      expect(offset() % extent, moreOrLessEquals(0, epsilon: 0.5));
+      expectSettled();
 
       // A slow drag that stops partway still lands on an item.
       await tester.drag(scrollable, const Offset(-70, 0));
       await tester.pumpAndSettle();
-      expect(offset() % extent, moreOrLessEquals(0, epsilon: 0.5));
+      expectSettled();
     });
   }
 }

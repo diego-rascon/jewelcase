@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewelcase/ui/widgets/art_colors.dart';
+import 'package:jewelcase/shared/theme/art_palette.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
 void main() {

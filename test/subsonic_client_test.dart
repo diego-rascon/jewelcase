@@ -1,11 +1,16 @@
 import 'dart:convert';
 
-import 'package:jewelcase/api/models.dart';
-import 'package:jewelcase/api/subsonic_client.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:jewelcase/shared/api/server_credentials.dart';
+import 'package:jewelcase/shared/api/subsonic_client.dart';
+import 'package:jewelcase/shared/api/subsonic_exception.dart';
+import 'package:jewelcase/shared/models/album.dart';
+import 'package:jewelcase/shared/models/album_sort.dart';
+import 'package:jewelcase/shared/models/artist_info.dart';
+import 'package:jewelcase/shared/utils/library_order.dart';
 
 http.Response _ok(Map<String, Object?> body) => http.Response.bytes(
   utf8.encode(
@@ -192,6 +197,20 @@ void main() {
               .having((e) => e.message, 'message', isNot(contains('tok'))),
         ),
       );
+    });
+
+    test('stream URLs carry the auth params and the song id, encoded', () {
+      final url = SubsonicClient(creds).streamUrl('a b&c=d');
+      expect(url.path, '/rest/stream');
+      expect(url.queryParameters, {
+        'u': 'jo',
+        't': 'tok',
+        's': 'abc',
+        'v': '1.16.1',
+        'c': 'Jewelcase',
+        'f': 'json',
+        'id': 'a b&c=d',
+      });
     });
 
     test('snaps cover sizes to a few buckets', () {

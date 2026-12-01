@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:jewelcase/state/session.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jewelcase/shared/services/preferences.dart';
+import 'package:jewelcase/shared/state/session_controller.dart';
+import 'package:jewelcase/shared/utils/local_network.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 http.Response _ok(Map<String, Object?> body) => http.Response(
   jsonEncode({
@@ -15,11 +18,15 @@ http.Response _ok(Map<String, Object?> body) => http.Response(
   200,
 );
 
+/// A session with freshly loaded preferences, as after an app start.
+Future<SessionController> _start(http.Client Function() httpClient) async =>
+    SessionController(await Preferences.load(), httpClient: httpClient);
+
 /// A server reachable only on the given schemes; records every URL tried.
-(SessionController, List<Uri>) _session({Set<String> reachable = const {'https'}}) {
+Future<(SessionController, List<Uri>)> _session({Set<String> reachable = const {'https'}}) async {
   final tried = <Uri>[];
-  final session = SessionController(
-    httpClient: () => MockClient((req) async {
+  final session = await _start(
+    () => MockClient((req) async {
       tried.add(req.url);
       if (!reachable.contains(req.url.scheme)) throw http.ClientException('Connection refused', req.url);
       if (req.url.path.endsWith('/getMusicFolders')) {
@@ -43,7 +50,7 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
   });
 
   group('isLocalNetworkHost', () {
@@ -74,20 +81,20 @@ void main() {
 
   group('signIn', () {
     test('prefers HTTPS', () async {
-      final (session, tried) = _session(reachable: {'https', 'http'});
+      final (session, tried) = await _session(reachable: {'https', 'http'});
       await session.signIn(url: '192.168.1.10:4533', username: 'jo', password: 'pw');
       expect(session.credentials!.baseUrl, 'https://192.168.1.10:4533');
       expect(tried.first.scheme, 'https');
     });
 
     test('falls back to HTTP on the local network', () async {
-      final (session, _) = _session(reachable: {'http'});
+      final (session, _) = await _session(reachable: {'http'});
       await session.signIn(url: '192.168.1.10:4533', username: 'jo', password: 'pw');
       expect(session.credentials!.baseUrl, 'http://192.168.1.10:4533');
     });
 
     test('never falls back to HTTP for public hosts', () async {
-      final (session, tried) = _session(reachable: {'http'});
+      final (session, tried) = await _session(reachable: {'http'});
       await expectLater(
         session.signIn(url: 'music.example.com', username: 'jo', password: 'pw'),
         throwsA(isA<Exception>().having((e) => '$e', 'message', contains('http://'))),
@@ -97,15 +104,15 @@ void main() {
     });
 
     test('uses plain HTTP when asked to explicitly', () async {
-      final (session, _) = _session(reachable: {'http'});
+      final (session, _) = await _session(reachable: {'http'});
       await session.signIn(url: 'http://music.example.com', username: 'jo', password: 'pw');
       expect(session.credentials!.baseUrl, 'http://music.example.com');
     });
 
     test('stops at a server error such as a wrong password', () async {
       final tried = <Uri>[];
-      final session = SessionController(
-        httpClient: () => MockClient((req) async {
+      final session = await _start(
+        () => MockClient((req) async {
           tried.add(req.url);
           return http.Response(
             jsonEncode({
@@ -124,18 +131,18 @@ void main() {
   });
 
   test('persists the session and selected library across restarts', () async {
-    final (session, _) = _session();
+    final (session, _) = await _session();
     await session.signIn(url: 'music.example.com', username: 'jo', password: 'pw');
     await session.selectLibrary('2');
 
-    final (restored, _) = _session();
+    final (restored, _) = await _session();
     await restored.restore();
     expect(restored.isSignedIn, isTrue);
     expect(restored.credentials!.username, 'jo');
     expect(restored.libraryId, '2');
 
     await restored.signOut();
-    final (afterSignOut, _) = _session();
+    final (afterSignOut, _) = await _session();
     await afterSignOut.restore();
     expect(afterSignOut.isSignedIn, isFalse);
     expect(afterSignOut.libraryId, isNull);
@@ -143,8 +150,8 @@ void main() {
 
   test('drops a library list that arrives after signing out', () async {
     final folders = Completer<http.Response>();
-    final session = SessionController(
-      httpClient: () => MockClient((req) async => req.url.path.endsWith('/getMusicFolders') ? folders.future : _ok({})),
+    final session = await _start(
+      () => MockClient((req) async => req.url.path.endsWith('/getMusicFolders') ? folders.future : _ok({})),
     );
     await session.signIn(url: 'music.example.com', username: 'jo', password: 'pw');
     await session.signOut();
